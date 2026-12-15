@@ -77,11 +77,21 @@ pub fn directory(q: Value) -> Result {
     public_dealers(&q)
 }
 pub fn table(v: Value) -> Result {
-    let mut row = active(key(&v, DID)?, None)?;
-    for field in ["wallet_id", "directory", "created_at", "updated_at"] {
-        row.as_object_mut().ok_or("Invalid dealer.")?.remove(field);
+    let row = active(key(&v, DID)?, None)?;
+    let mut public = json!({});
+    for field in [
+        "id",
+        "name",
+        "min_bet",
+        "max_bet",
+        "decks",
+        "hit_soft_17",
+        "blackjack_payout",
+        "active",
+    ] {
+        public[field] = row[field].clone();
     }
-    Ok(row)
+    Ok(public)
 }
 pub fn create_dealer(v: Value) -> Result {
     save_dealer(v, None)
@@ -267,8 +277,20 @@ pub fn recover(_: Value) -> Result {
             .clone()
         {
             // Rotate before calling a host method which can trap.
-            row["checked_at"] = json!(now());
-            set(H, &row)?;
+            let checked = now();
+            let current = transaction(|tx| {
+                let fresh: Value = get_in(H, key(&row, "id")?, Some(tx))?;
+                if fresh["state"] != row["state"] || fresh["work"] != bucket {
+                    return Ok(false);
+                }
+                row = fresh;
+                row["checked_at"] = json!(checked);
+                set_in(H, &row, Some(tx))?;
+                Ok(true)
+            })?;
+            if !current {
+                continue;
+            }
             if bucket == "stake" {
                 settle(&row)?;
             } else {
@@ -449,6 +471,11 @@ fn view(row: &Value) -> Result {
 }
 fn private_view(row: &Value) -> Result {
     let mut result = view(row)?;
+    // The full client seed includes the invoice hash. Only the player needs it.
+    result
+        .as_object_mut()
+        .ok_or("Missing hand.")?
+        .remove("client_seed");
     let g = game(row)?;
     result["prize_status"] = json!(g.winnings.label());
     result["rake_status"] = json!(g.commission.label());

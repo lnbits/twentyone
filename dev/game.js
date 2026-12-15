@@ -150,7 +150,7 @@ function game(dealer, port) {
         await request({
           action: 'storage.session.set',
           key: sessionKey,
-          value: JSON.stringify(inv)
+          value: JSON.stringify({...inv, dealer})
         }).catch(error)
         await request({
           action: 'websocket.subscribe',
@@ -322,7 +322,8 @@ function game(dealer, port) {
         try {
           await this.resume(JSON.parse(value))
         } catch (e) {
-          this.newGame()
+          if (e instanceof SyntaxError || e.message === 'Record not found.')
+            this.newGame()
           throw e
         }
       }

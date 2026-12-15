@@ -268,7 +268,7 @@ const admin = {
           wallet_id: null,
           min_bet: null,
           max_bet: null,
-          decks: 6,
+          decks: null,
           hit_soft_17: true,
           blackjack_payout: '3:2',
           active: true
@@ -284,7 +284,7 @@ const admin = {
       this.saving = true
       try {
         if (
-          !d.name.trim() ||
+          !d.name?.trim() ||
           !d.wallet_id ||
           !Number.isSafeInteger(d.min_bet) ||
           d.min_bet <= 0 ||
@@ -293,10 +293,13 @@ const admin = {
           !/^[0-9]+:[0-9]+$/.test(d.blackjack_payout)
         )
           throw new Error('Review the dealer details.')
+        if (!d.decks && d.decks !== 0) d.decks = 6
         const [n, b] = d.blackjack_payout.split(':').map(Number)
-        const maxAmount = d.max_bet + Math.floor((d.max_bet * n) / b)
-        if (!(b > 0 && n >= b && Number.isSafeInteger(maxAmount)))
+        if (!(b > 0 && n >= b && n <= 4294967295))
           throw new Error('Invalid ratio.')
+        const maxAmount =
+          d.max_bet + Number((BigInt(d.max_bet) * BigInt(n)) / BigInt(b))
+        if (maxAmount > 2100000000000000) throw new Error('Invalid prize.')
         if (d.active) {
           const permission = await request({
             action: 'permissions.request_background_payment',

@@ -12,7 +12,7 @@ canvas {
   height: auto !important;
 }
 .body--light #twentyone .q-card {
-  background-color: rgba(255, 255, 255, 0.88) !important;
+  background: rgba(255, 255, 255, 0.88) !important;
 }
 @media (max-width: 599px) {
   #twentyone {
@@ -121,12 +121,20 @@ canvas {
 #twentyone .q-select {
   min-width: 110px;
 }
-@media (max-width: 599px) {
-  #game-container {
-    padding: 0;
+/* Quasar sees the inner viewport, which excludes the 230px operator drawer. */
+@media (min-width: 1210px) {
+  #twentyone > .row > .col-lg-7 {
+    width: 58.3333%;
   }
-  #game-container > .row > div > .q-card {
-    padding: 8px;
+  #twentyone > .row > .col-lg-5 {
+    width: 41.6667%;
+  }
+}
+@media (max-width: 599px) {
+  #game-container h4 {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .q-table__bottom {
     padding: 4px;

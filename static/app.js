@@ -1573,7 +1573,7 @@ const admin = {
           wallet_id: null,
           min_bet: null,
           max_bet: null,
-          decks: 6,
+          decks: null,
           hit_soft_17: true,
           blackjack_payout: '3:2',
           active: true
@@ -1589,7 +1589,7 @@ const admin = {
       this.saving = true
       try {
         if (
-          !d.name.trim() ||
+          !d.name?.trim() ||
           !d.wallet_id ||
           !Number.isSafeInteger(d.min_bet) ||
           d.min_bet <= 0 ||
@@ -1598,10 +1598,13 @@ const admin = {
           !/^[0-9]+:[0-9]+$/.test(d.blackjack_payout)
         )
           throw new Error('Review the dealer details.')
+        if (!d.decks && d.decks !== 0) d.decks = 6
         const [n, b] = d.blackjack_payout.split(':').map(Number)
-        const maxAmount = d.max_bet + Math.floor((d.max_bet * n) / b)
-        if (!(b > 0 && n >= b && Number.isSafeInteger(maxAmount)))
+        if (!(b > 0 && n >= b && n <= 4294967295))
           throw new Error('Invalid ratio.')
+        const maxAmount =
+          d.max_bet + Number((BigInt(d.max_bet) * BigInt(n)) / BigInt(b))
+        if (maxAmount > 2100000000000000) throw new Error('Invalid prize.')
         if (d.active) {
           const permission = await request({
             action: 'permissions.request_background_payment',
@@ -1861,7 +1864,7 @@ function game(dealer, port) {
         await request({
           action: 'storage.session.set',
           key: sessionKey,
-          value: JSON.stringify(inv)
+          value: JSON.stringify({...inv, dealer})
         }).catch(error)
         await request({
           action: 'websocket.subscribe',
@@ -2033,7 +2036,8 @@ function game(dealer, port) {
         try {
           await this.resume(JSON.parse(value))
         } catch (e) {
-          this.newGame()
+          if (e instanceof SyntaxError || e.message === 'Record not found.')
+            this.newGame()
           throw e
         }
       }
@@ -2068,13 +2072,24 @@ function relative(value) {
     unit
   )
 }
+async function table(id) {
+  try {
+    return await call('/dealers/' + id)
+  } catch (e) {
+    // Deactivating a table closes it to new bets. Paid hands must remain playable.
+    const {value} = await request({
+      action: 'storage.session.get',
+      key: 'hand.' + id
+    })
+    const saved = value && JSON.parse(value)
+    if (saved?.dealer?.id === id && saved.token) return saved.dealer
+    throw e
+  }
+}
 async function start() {
   const context = await request({action: 'context'})
   const page = context.public
-    ? game(
-        await call('/dealers/' + context.routeParams.dealers_id),
-        await connect()
-      )
+    ? game(await table(context.routeParams.dealers_id), await connect())
     : admin
   const app = Vue.createApp(page)
   app.use(Quasar, {plugins: {Notify: Quasar.Notify, Dialog: Quasar.Dialog}})

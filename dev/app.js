@@ -21,13 +21,24 @@ function relative(value) {
     unit
   )
 }
+async function table(id) {
+  try {
+    return await call('/dealers/' + id)
+  } catch (e) {
+    // Deactivating a table closes it to new bets. Paid hands must remain playable.
+    const {value} = await request({
+      action: 'storage.session.get',
+      key: 'hand.' + id
+    })
+    const saved = value && JSON.parse(value)
+    if (saved?.dealer?.id === id && saved.token) return saved.dealer
+    throw e
+  }
+}
 async function start() {
   const context = await request({action: 'context'})
   const page = context.public
-    ? game(
-        await call('/dealers/' + context.routeParams.dealers_id),
-        await connect()
-      )
+    ? game(await table(context.routeParams.dealers_id), await connect())
     : admin
   const app = Vue.createApp(page)
   app.use(Quasar, {plugins: {Notify: Quasar.Notify, Dialog: Quasar.Dialog}})
