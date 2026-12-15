@@ -1,0 +1,389 @@
+{
+  "id": "twentyone",
+  "name": "Twenty One",
+  "short_description": "Host Blackjack tables with verifiable hands and Lightning payouts.",
+  "tile": "/ext-assets/twentyone/assets/icon.png",
+  "version": "0.1.0",
+  "min_lnbits_version": "1.7.1",
+  "extension_type": "wasm",
+  "contributors": [
+    {
+      "name": "talvasconcelos",
+      "uri": "https://github.com/talvasconcelos",
+      "role": "Developer"
+    }
+  ],
+  "license": "MIT",
+  "wasm": {
+    "module": "wasm/twentyone.wasm",
+    "wit": "wasm/twentyone.wit",
+    "world": "twentyone",
+    "exports": [
+      {
+        "name": "list-wallets",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "settings",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "save-settings",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "dealers",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "directory",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "table",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "create-dealer",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "update-dealer",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "delete-dealer",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "hands",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "hand",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "bet",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "status",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "hit",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "stand",
+        "visibility": "public",
+        "sync": true
+      },
+      {
+        "name": "reconcile",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "delete-hand",
+        "visibility": "authenticated",
+        "sync": true
+      },
+      {
+        "name": "record-payment",
+        "visibility": "event",
+        "sync": true
+      },
+      {
+        "name": "recover",
+        "visibility": "event",
+        "sync": true
+      }
+    ]
+  },
+  "events": {
+    "onInvoicePaid": "record-payment"
+  },
+  "ui_routes": [
+    {
+      "path": "/twentyone",
+      "entrypoint": "ui/index.html",
+      "auth": "user"
+    },
+    {
+      "path": "/twentyone/{dealers_id}",
+      "auth": "public",
+      "entrypoint": "ui/index.html",
+      "path_params": {
+        "dealers_id": "dealers_id"
+      }
+    }
+  ],
+  "api_routes": [
+    {
+      "method": "GET",
+      "path": "/wallets",
+      "export": "list-wallets",
+      "auth": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/settings",
+      "export": "settings",
+      "auth": "user"
+    },
+    {
+      "method": "PUT",
+      "path": "/settings",
+      "export": "save-settings",
+      "auth": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/dealers/paginated",
+      "export": "dealers",
+      "auth": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/public/dealers",
+      "export": "directory",
+      "auth": "public"
+    },
+    {
+      "method": "GET",
+      "path": "/dealers/{dealers_id}",
+      "export": "table",
+      "auth": "public",
+      "path_params": {
+        "dealers_id": "dealers_id"
+      },
+      "ownerContext": {
+        "table": "dealers",
+        "idParam": "dealers_id"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/dealers",
+      "export": "create-dealer",
+      "auth": "user"
+    },
+    {
+      "method": "PUT",
+      "path": "/dealers/{dealers_id}",
+      "export": "update-dealer",
+      "auth": "user",
+      "path_params": {
+        "dealers_id": "dealers_id"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/dealers/{dealers_id}",
+      "export": "delete-dealer",
+      "auth": "user",
+      "path_params": {
+        "dealers_id": "dealers_id"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/hands_played/paginated",
+      "export": "hands",
+      "auth": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/hands_played/{hands_played_id}",
+      "export": "hand",
+      "auth": "user",
+      "path_params": {
+        "hands_played_id": "hands_played_id"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/hands_played/{dealers_id}",
+      "export": "bet",
+      "auth": "public",
+      "path_params": {
+        "dealers_id": "dealers_id"
+      },
+      "ownerContext": {
+        "table": "dealers",
+        "idParam": "dealers_id"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/hands_played/{hands_played_id}/status",
+      "export": "status",
+      "auth": "public",
+      "path_params": {
+        "hands_played_id": "hands_played_id"
+      },
+      "ownerContext": {
+        "table": "hands",
+        "idParam": "hands_played_id"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/hands_played/{hands_played_id}/hit",
+      "export": "hit",
+      "auth": "public",
+      "path_params": {
+        "hands_played_id": "hands_played_id"
+      },
+      "ownerContext": {
+        "table": "hands",
+        "idParam": "hands_played_id"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/hands_played/{hands_played_id}/stand",
+      "export": "stand",
+      "auth": "public",
+      "path_params": {
+        "hands_played_id": "hands_played_id"
+      },
+      "ownerContext": {
+        "table": "hands",
+        "idParam": "hands_played_id"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/hands_played/{hands_played_id}",
+      "export": "reconcile",
+      "auth": "user",
+      "path_params": {
+        "hands_played_id": "hands_played_id"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/hands_played/{hands_played_id}",
+      "export": "delete-hand",
+      "auth": "user",
+      "path_params": {
+        "hands_played_id": "hands_played_id"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "id": "ext.storage.read",
+      "description": "Read private settings, hands and existing reservations."
+    },
+    {
+      "id": "ext.storage.write",
+      "description": "Save dealer rules, hands and payment records."
+    },
+    {
+      "id": "ext.storage.transaction",
+      "description": "Commit decisions and payment reservations atomically."
+    },
+    {
+      "id": "ext.storage.read_public",
+      "description": "List active tables without wallet details.",
+      "policies": [
+        {
+          "table_name": "dealers",
+          "source_id_field": "directory",
+          "public_fields": [
+            "id",
+            "name",
+            "min_bet",
+            "max_bet",
+            "decks",
+            "hit_soft_17",
+            "blackjack_payout",
+            "active"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wallet.list",
+      "description": "Select owned Lightning wallets for wagers and rake."
+    },
+    {
+      "id": "utils.basic",
+      "description": "Generate secure seeds and check BOLT11 amounts and hashes."
+    },
+    {
+      "id": "wallet.create_invoice_public",
+      "description": "Issue stake and rake invoices only for saved hands.",
+      "policies": [
+        {
+          "table": "hands",
+          "wallet_field": "wallet_id"
+        },
+        {
+          "table": "rakes",
+          "wallet_field": "wallet_id"
+        }
+      ]
+    },
+    {
+      "id": "wallet.invoice_status",
+      "description": "Verify incoming payments against the saved source."
+    },
+    {
+      "id": "wallet.pay_invoice_background",
+      "description": "Send prizes and commission using a separate per-wallet grant."
+    },
+    {
+      "id": "wallet.payments.refresh",
+      "description": "Reconcile previously submitted payouts in the original wallet."
+    },
+    {
+      "id": "scheduler.user",
+      "description": "Recover interrupted payments each minute.",
+      "policies": [
+        {
+          "handler": "recover",
+          "cron_expression": "* * * * *",
+          "timezone": "UTC",
+          "max_jobs_per_user": 1
+        }
+      ]
+    },
+    {
+      "id": "websocket.publish",
+      "description": "Signal a hand change without exposing cards or credentials.",
+      "policies": [
+        {
+          "max_messages_per_second": 20
+        }
+      ]
+    },
+    {
+      "id": "websocket.subscribe",
+      "description": "Receive hand refresh notifications."
+    }
+  ],
+  "tags": [
+    "gambling"
+  ],
+  "tile_attribution": "https://www.flaticon.com/free-icons/blackjack",
+  "warning": "Requires LNbits dev e3a66e8035a8708cae1614312dadfe57cd26d21e. Released 1.7.1 lacks required wallet and transaction methods."
+}

@@ -16,7 +16,7 @@ if os.getenv("GITHUB_REF_TYPE") == "tag" and tag != os.environ["GITHUB_REF_NAME"
 dist = Path("dist")
 dist.mkdir(exist_ok=True)
 path = dist / f"{name}-{version}.zip"
-files = [Path("config.json"), Path("LICENSE"), Path("LICENSE.satpool"), Path("THIRD_PARTY_LICENSE"), Path(config["wasm"]["module"]),
+files = [Path("config.json"), Path("LICENSE"), Path("LICENSE.satpool"), Path(config["wasm"]["module"]),
          Path(config["wasm"]["wit"])]
 if config.get("openapi"):
     files.append(Path(config["openapi"]))

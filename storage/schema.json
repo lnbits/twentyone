@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "tables": {
+    "dealers": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "wallet_id",
+          "type": "string"
+        },
+        {
+          "name": "min_bet",
+          "type": "integer"
+        },
+        {
+          "name": "max_bet",
+          "type": "integer"
+        },
+        {
+          "name": "decks",
+          "type": "integer"
+        },
+        {
+          "name": "hit_soft_17",
+          "type": "boolean"
+        },
+        {
+          "name": "blackjack_payout",
+          "type": "string"
+        },
+        {
+          "name": "active",
+          "type": "boolean"
+        },
+        {
+          "name": "directory",
+          "type": "string"
+        },
+        {
+          "name": "created_at",
+          "type": "integer"
+        },
+        {
+          "name": "updated_at",
+          "type": "integer"
+        }
+      ]
+    },
+    "settings": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "risk_multiplier",
+          "type": "integer"
+        },
+        {
+          "name": "rake_units",
+          "type": "integer"
+        },
+        {
+          "name": "rake_wallet_id",
+          "type": "string"
+        }
+      ]
+    },
+    "hands": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "dealers_id",
+          "type": "string"
+        },
+        {
+          "name": "wallet_id",
+          "type": "string"
+        },
+        {
+          "name": "bet_amount",
+          "type": "integer"
+        },
+        {
+          "name": "lnaddress",
+          "type": "string"
+        },
+        {
+          "name": "payment_hash",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        },
+        {
+          "name": "outcome",
+          "type": "string"
+        },
+        {
+          "name": "server_seed_hash",
+          "type": "string"
+        },
+        {
+          "name": "paid",
+          "type": "boolean"
+        },
+        {
+          "name": "payout_sent",
+          "type": "boolean"
+        },
+        {
+          "name": "payout_amount",
+          "type": "integer"
+        },
+        {
+          "name": "created_at",
+          "type": "integer"
+        },
+        {
+          "name": "updated_at",
+          "type": "integer"
+        },
+        {
+          "name": "ended_at",
+          "type": "integer"
+        },
+        {
+          "name": "state",
+          "type": "string"
+        },
+        {
+          "name": "work",
+          "type": "string"
+        },
+        {
+          "name": "checked_at",
+          "type": "integer"
+        }
+      ]
+    },
+    "rakes": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "wallet_id",
+          "type": "string"
+        }
+      ]
+    },
+    "receipts": {
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "hand",
+          "type": "string"
+        }
+      ]
+    }
+  }
+}
