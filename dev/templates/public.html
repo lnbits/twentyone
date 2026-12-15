@@ -1,0 +1,338 @@
+<div id="game-container" class="q-pa-md">
+  <div class="row justify-center">
+    <div class="col-12 col-md-8">
+      <q-card class="q-pa-lg">
+        <q-card-section>
+          <div class="row items-center justify-between">
+            <div class="col-12 commitment">
+              <h4 class="q-my-none">Blackjack Game - {{ name }}</h4>
+              <div v-if="gameState.server_seed_hash" class="text-caption">
+                <span class="text-grey-8">Server Seed Hash: </span>
+                <span v-text="gameState.server_seed_hash"></span>
+              </div>
+            </div>
+          </div>
+        </q-card-section>
+
+        <q-card-section>
+          <!-- Dealer Section -->
+          <div class="q-mb-xl">
+            <h5 class="q-my-sm text-grey-8">Dealer</h5>
+            <div class="row items-center justify-center q-gutter-md">
+              <div
+                v-for="(card, index) in gameState.dealer_hand"
+                :key="index"
+                class="card"
+                :class="{ 'hidden-card': index === 1 && !gameFinished && gameStarted }"
+              >
+                <div class="card-inner">
+                  <div
+                    class="card-front"
+                    v-if="!(index === 1 && !gameFinished && gameStarted)"
+                  >
+                    <div class="card-content">
+                      <div class="card-rank" v-text="card.rank"></div>
+                      <div
+                        class="card-suit"
+                        v-text="getSuitSymbol(card.suit)"
+                      ></div>
+                      <div class="card-rank bottom" v-text="card.rank"></div>
+                    </div>
+                  </div>
+                  <div class="card-back" v-else>
+                    <div class="card-back-content">?</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="text-center q-mt-sm">
+              <span v-if="dealerRevealed">
+                Score: <span v-text="gameState.dealer_score"></span>
+                <br />
+                <small
+                  v-text="getHandAbbreviation(gameState.dealer_hand, false)"
+                ></small>
+              </span>
+              <span v-else-if="gameStarted">
+                Score: <span v-text="gameState.dealer_hidden_score"></span>
+                <br />
+                <small
+                  v-text="getHandAbbreviation(gameState.dealer_hand, true)"
+                ></small>
+              </span>
+            </div>
+          </div>
+
+          <!-- VS Divider -->
+          <div class="row justify-center q-my-md">
+            <div class="col-auto">
+              <q-badge
+                color="secondary"
+                text-color="white"
+                class="q-px-xl q-py-md"
+              >
+                VS
+              </q-badge>
+            </div>
+          </div>
+
+          <!-- Player Section -->
+          <div>
+            <h5 class="q-my-sm text-grey-8">You</h5>
+            <div class="row items-center justify-center q-gutter-md">
+              <div
+                v-for="(card, index) in gameState.player_hand"
+                :key="index"
+                class="card"
+              >
+                <div class="card-inner">
+                  <div class="card-front">
+                    <div class="card-content">
+                      <div class="card-rank" v-text="card.rank"></div>
+                      <div
+                        class="card-suit"
+                        v-text="getSuitSymbol(card.suit)"
+                      ></div>
+                      <div class="card-rank bottom" v-text="card.rank"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="text-center q-mt-sm">
+              Score: <span v-text="gameState.player_score"></span>
+              <br />
+              <small
+                v-text="getHandAbbreviation(gameState.player_hand, false)"
+              ></small>
+            </div>
+          </div>
+        </q-card-section>
+
+        <q-card-section
+          v-if="gameStatus === 'waiting_for_bet' && !currentHandsPlayedId"
+        >
+          <div class="row q-col-gutter-md justify-center">
+            <q-input
+              filled
+              dense
+              v-model.number="betAmount"
+              :disable="!!currentHandsPlayedId"
+              label="Bet Amount (sats)"
+              type="number"
+              :min="minBet"
+              :max="maxBet"
+              class="col-12 col-md-6"
+              :step="1"
+              :hint="`Min: ${minBet} sats, Max: ${maxBet} sats`"
+            ></q-input>
+            <q-input
+              filled
+              dense
+              v-model="lnAddress"
+              :disable="!!currentHandsPlayedId"
+              label="LN Address for potential payout"
+              type="text"
+              class="col-12 col-md-6"
+            ></q-input>
+            <q-input
+              filled
+              dense
+              v-model="clientSeed"
+              :disable="!!currentHandsPlayedId"
+              label="Client Seed (optional, for provably fair)"
+              type="text"
+              hint="If blank, seed is generated randomly on the browser ('client seed:payment_hash')"
+              class="col-12"
+            >
+              <template v-slot:after>
+                <q-icon
+                  name="change_circle"
+                  @click="() => generateRandomSeed()"
+                  class="cursor-pointer"
+                ></q-icon> </template
+            ></q-input>
+          </div>
+          <!-- <div class="row q-gutter-md justify-center q-mt-md">
+          </div> -->
+          <div class="row q-mt-md q-gutter-md justify-center">
+            <q-btn
+              @click="placeBet"
+              unelevated
+              color="primary"
+              :disable="saving || !betAmount || betAmount < minBet || betAmount > maxBet || !lnAddress"
+            >
+              Place Bet
+            </q-btn>
+          </div>
+        </q-card-section>
+
+        <q-card-section
+          v-else-if="gameStatus === 'waiting_for_bet'"
+          class="text-center"
+        >
+          <q-btn color="primary" unelevated @click="showPaymentDialog = true"
+            >Show invoice</q-btn
+          >
+          <q-btn flat @click="abandon">Cancel</q-btn>
+        </q-card-section>
+        <q-card-section v-else-if="gameStatus === 'bet_placed'">
+          <div class="row q-mt-md q-gutter-md justify-center">
+            <q-btn
+              @click="hit"
+              unelevated
+              color="primary"
+              :disable="saving || gameFinished"
+            >
+              Hit
+            </q-btn>
+            <q-btn
+              @click="stand"
+              unelevated
+              color="secondary"
+              :disable="saving || gameFinished"
+            >
+              Stand
+            </q-btn>
+          </div>
+        </q-card-section>
+
+        <q-card-section v-else-if="gameStatus === 'game_over'">
+          <div class="row justify-center">
+            <q-chip :color="resultColor" text-color="white" class="text-h6">
+              {{ resultMessage }}
+            </q-chip>
+          </div>
+          <div class="row q-mt-md q-gutter-md justify-center">
+            <div v-if="gameState.payout_amount" class="col-12 text-center">
+              {{ gameState.payout_amount }} sats · {{ gameState.payout_sent ?
+              'Paid' : 'Payout pending' }}
+            </div>
+            <q-btn @click="newGame" unelevated color="primary">
+              New Game
+            </q-btn>
+          </div>
+        </q-card-section>
+      </q-card>
+      <div class="q-mt-md">
+        <q-list>
+          <q-expansion-item
+            group="history"
+            icon="history"
+            :label="relative(record.ended_at || record.updated_at || record.created_at)"
+            :default-opened="false"
+            header-class="text-primary"
+            v-for="record in gameHistory"
+            :key="record.id"
+          >
+            <q-item>
+              <q-item-section>
+                <q-item-label caption
+                  >Game ID: <span v-text="record.id"></span
+                ></q-item-label>
+                <q-item-label class="q-mt-sm">
+                  <strong>Outcome:</strong>
+                  <span
+                    :class="{
+                    'text-green': record.outcome === 'player_wins',
+                    'text-red': record.outcome === 'dealer_wins',
+                    'text-orange': record.outcome === 'push'
+                  }"
+                    v-text="formatOutcome(record.outcome)"
+                  >
+                  </span>
+                </q-item-label>
+
+                <q-item-label class="q-mt-sm">
+                  <strong>Bet Amount:</strong>
+                  <span v-text="record.bet_amount"></span> sats
+                </q-item-label>
+
+                <q-item-label class="q-mt-sm" v-if="record.payout_amount > 0">
+                  <strong>Payout:</strong>
+                  <span v-text="record.payout_amount"></span> sats
+                </q-item-label>
+
+                <q-item-label class="q-mt-sm">
+                  <strong>Server Seed Hash:</strong><br />
+                  <small
+                    class="text-monospace"
+                    v-text="record.server_seed_hash"
+                  ></small>
+                </q-item-label>
+
+                <q-item-label class="q-mt-sm">
+                  <strong>Client Seed:</strong><br />
+                  <small
+                    class="text-monospace"
+                    v-text="record.client_seed"
+                  ></small>
+                </q-item-label>
+                <q-item-label class="q-mt-sm">
+                  <strong>Server Seed:</strong><br />
+                  <small
+                    class="text-monospace"
+                    v-text="record.server_seed"
+                  ></small>
+                </q-item-label>
+
+                <q-item-label class="q-mt-sm" caption>
+                  <p class="q-mb-none q-mt-sm">
+                    <strong>How to Verify:</strong>
+                  </p>
+                  <p class="q-mb-none">
+                    To verify the server commitment, hash the revealed server
+                    seed with SHA256:
+                  </p>
+                  <p class="q-mb-none">
+                    <code>SHA256(server_seed) == server_seed_hash</code>
+                  </p>
+                  <p class="q-mb-none">
+                    The card shuffle seed is SHA256(server_seed + ':' +
+                    client_seed).
+                  </p>
+                </q-item-label>
+              </q-item-section>
+
+              <q-item-section side top>
+                <q-item-label
+                  caption
+                  v-text="date(record.created_at)"
+                ></q-item-label>
+                <q-icon
+                  :name="getOutcomeIcon(record.outcome)"
+                  :color="getOutcomeColor(record.outcome)"
+                />
+              </q-item-section>
+            </q-item>
+          </q-expansion-item>
+        </q-list>
+      </div>
+
+      <!-- Payment Dialog -->
+      <q-dialog
+        v-model="showPaymentDialog"
+        position="top"
+        @hide="closePaymentDialog"
+      >
+        <q-card class="q-pa-lg q-pt-xl lnbits__dialog-card">
+          <div class="text-center q-mb-lg">
+            <qrcode-vue
+              :size="360"
+              :margin="4"
+              :value="'lightning:' + paymentRequest.toUpperCase()"
+            ></qrcode-vue>
+          </div>
+          <div class="row q-mt-lg">
+            <q-btn outline color="grey" @click="copyInvoice"
+              >Copy invoice</q-btn
+            >
+            <q-btn v-close-popup flat color="grey" class="q-ml-auto"
+              >Close</q-btn
+            >
+          </div>
+        </q-card>
+      </q-dialog>
+    </div>
+  </div>
+</div>
