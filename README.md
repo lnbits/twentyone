@@ -2,11 +2,11 @@
 
 Rust WASM migration of [Blackjack for LNbits by talvasconcelos](https://github.com/lnbits/blackjack/tree/8e9263fe08ed0544b6f8ffebe427bbffd79cdf53). Host a public blackjack table, accept Lightning invoices and pay prizes to a Lightning address.
 
-**Requires LNbits dev [e3a66e8035a8708cae1614312dadfe57cd26d21e](https://github.com/lnbits/lnbits/commit/e3a66e8035a8708cae1614312dadfe57cd26d21e).** The checkout reports 1.7.1, the numeric version in the manifest. Released v1.7.1 lacks storage transactions, source-scoped invoice status and wallet payment refresh. No stable version has been verified.
+**Requires LNbits 1.8.0-rc1 or later.** Verified against [LNbits core b8e160f74de0118bc2e0e25f7b905000c059d0a8](https://github.com/lnbits/lnbits/commit/b8e160f74de0118bc2e0e25f7b905000c059d0a8). This extension uses core support for transactional game records and payment status checks.
 
 ## Installation
 
-Download `twentyone-0.1.0.zip` and `SHA256SUMS` from the [release](https://github.com/lnbits/twentyone/releases/tag/v0.1.0) and run `sha256sum -c SHA256SUMS`. GitHub's automatic source archives include development files and cannot be installed.
+Download `twentyone-0.1.1.zip` and `SHA256SUMS` from the [release](https://github.com/lnbits/twentyone/releases/tag/v0.1.1) and run `sha256sum -c SHA256SUMS`. GitHub's automatic source archives include development files and cannot be installed.
 
 On the exact dev checkout, use Extensions with a WASM manifest pointing to the release ZIP, its checksum and tagged config. Review the permissions, install and activate the extension, then enable **Twenty One** for your user. For a local development instance, extract the runtime ZIP under `LNBITS_WASM_EXTENSIONS_PATH` with `twentyone/config.json` directly inside that directory, restart LNbits and approve and enable the extension in Extensions. This is a fresh install. There is no import from Python storage.
 
@@ -86,7 +86,7 @@ The integration target installs the ZIP through the real manager using a local m
 
 ## Release
 
-Update versions, lockfiles, generated runtime files and [release notes](RELEASE.md). After local verification and green main CI, tag the exact tested commit with a new version such as `git tag v0.1.0 <sha>` and push that tag. The tag workflow verifies the package and passes the same ZIP and checksum file to the release job. Compare the public downloads to the verified workflow artifacts before proposing registration on a compatible core version.
+Update versions, lockfiles, generated runtime files and [release notes](RELEASE.md). After local verification and green main CI, tag the exact tested commit with a new version such as `git tag v0.1.1 <sha>` and push that tag. The tag workflow verifies the package and passes the same ZIP and checksum file to the release job. Compare the public downloads to the verified workflow artifacts before proposing registration on a compatible core version.
 
 ## Credits
 
