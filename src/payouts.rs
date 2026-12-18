@@ -52,6 +52,19 @@ pub fn recover(row: &Value, submit: bool, retry: bool) -> Result<()> {
                 .into(),
                 extra: vec![("hand".into(), id.into())],
             });
+            if grant_denied(&result) {
+                // Keep the receipt burned. After fixing the grant the operator
+                // can explicitly requeue this leg with a fresh invoice.
+                let current: Value = get("hands", id)?;
+                return change(&current, rake, |stage, _| {
+                    if !matches!(stage, Transfer::Reserved { hash: h, checking_id: None } if *h == hash)
+                    {
+                        return Err("Payout changed.");
+                    }
+                    *stage = Transfer::Failed;
+                    Ok(())
+                });
+            }
             if result.ok
                 && let (Some(returned), Some(checking)) =
                     (&result.payment_hash, &result.checking_id)
@@ -156,4 +169,67 @@ fn change(
         )?;
         persist(&mut current, &g, tx)
     })
+}
+
+// Only explicit pre-dispatch authorization errors are safe to retry. Unknown
+// errors and responses with any evidence of submission remain reserved.
+fn grant_denied(p: &wit::PayResponse) -> bool {
+    !p.ok
+        && !p.pending
+        && !p.success
+        && p.payment_hash.is_none()
+        && p.checking_id.is_none()
+        && p.payment_request.is_none()
+        && p.status.is_none()
+        && p.amount_msat == 0
+        && p.fee_msat == 0
+        && matches!(
+            p.error.as_deref(),
+            Some(
+                "missing background payment grant"
+                    | "missing wallet background grant"
+                    | "background grant disabled"
+                    | "payment exceeds max amount"
+                    | "external destination not allowed"
+                    | "destination wallet is not owned by user"
+                    | "wallet cannot send payments"
+                    | "shared wallet"
+                    | "extension disabled for user"
+                    | "extension access revoked"
+            )
+        )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_unambiguous_pre_dispatch_denials_are_retryable() {
+        let mut response = wit::PayResponse {
+            ok: false,
+            error: Some("background grant disabled".into()),
+            payment_hash: None,
+            checking_id: None,
+            status: None,
+            amount_msat: 0,
+            fee_msat: 0,
+            pending: false,
+            success: false,
+            payment_request: None,
+        };
+        assert!(grant_denied(&response));
+        response.error = Some("payment timed out".into());
+        assert!(!grant_denied(&response));
+        response.error = Some("payment exceeds max amount".into());
+        assert!(grant_denied(&response));
+        response.pending = true;
+        assert!(!grant_denied(&response));
+        response.pending = false;
+        response.checking_id = Some("outgoing".into());
+        assert!(!grant_denied(&response));
+        response.checking_id = None;
+        response.payment_hash = Some("ab".repeat(32));
+        assert!(!grant_denied(&response));
+    }
 }
