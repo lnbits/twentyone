@@ -190,6 +190,9 @@ fn grant_denied(p: &wit::PayResponse) -> bool {
                     | "missing wallet background grant"
                     | "background grant disabled"
                     | "payment exceeds max amount"
+                    | "Background payment destination not allowed."
+                    | "Background payments to the same wallet are not allowed."
+                    | "Could not validate background payment destination."
                     | "external destination not allowed"
                     | "destination wallet is not owned by user"
                     | "wallet cannot send payments"
@@ -203,6 +206,39 @@ fn grant_denied(p: &wit::PayResponse) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn destination_denials_require_no_evidence_of_dispatch() {
+        for reason in [
+            "Background payment destination not allowed.",
+            "Background payments to the same wallet are not allowed.",
+            "Could not validate background payment destination.",
+        ] {
+            let mut p = wit::PayResponse {
+                ok: false,
+                error: Some(reason.into()),
+                checking_id: None,
+                payment_hash: None,
+                status: None,
+                amount_msat: 0,
+                fee_msat: 0,
+                pending: false,
+                success: false,
+                payment_request: None,
+            };
+            assert!(grant_denied(&p));
+            p.pending = true;
+            assert!(!grant_denied(&p));
+            p.pending = false;
+            p.payment_hash = Some("ab".repeat(32));
+            assert!(!grant_denied(&p));
+            p.payment_hash = None;
+            p.error = Some(format!("Payment failed: {reason}"));
+            assert!(!grant_denied(&p));
+            p.error = Some("timeout".into());
+            assert!(!grant_denied(&p));
+        }
+    }
 
     #[test]
     fn only_unambiguous_pre_dispatch_denials_are_retryable() {
