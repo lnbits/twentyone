@@ -3,7 +3,7 @@
   "name": "Twenty One",
   "short_description": "Host Blackjack tables with verifiable hands and Lightning payouts.",
   "tile": "/ext-assets/twentyone/assets/icon.png",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "min_lnbits_version": "1.8.0-rc1",
   "extension_type": "wasm",
   "contributors": [
